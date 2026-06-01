@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Integration Service</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 20px; background: #f0f2f5; }
+        .app-container { max-width: 1800px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: #2c3e50; color: white; padding: 15px 25px; font-size: 20px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .header-buttons { display: flex; gap: 10px; }
+        .main-layout { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; }
+        .commands-panel { flex: 1; min-width: 280px; background: #f8f9fa; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .commands-panel h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #3498db; display: inline-block; }
+        .commands-list { max-height: 55vh; overflow-y: auto; margin-top: 10px; }
+        .command-item { padding: 8px 12px; margin: 5px 0; background: white; border-radius: 6px; cursor: pointer; transition: all 0.2s; border-left: 3px solid #bdc3c7; font-size: 14px; }
+        .command-item:hover { background: #e9ecef; transform: translateX(3px); }
+        .command-item.selected { background: #d4e6f1; border-left-color: #2980b9; font-weight: 500; }
+        .separator { margin: 15px 0; border-top: 1px solid #dee2e6; }
+        .export-area { background: #eaf2f8; border-radius: 8px; padding: 10px; margin-top: 15px; text-align: center; }
+        .export-area-keys { background: #e8daef; border-radius: 8px; padding: 10px; margin-top: 15px; text-align: center; }
+        .center-panel { flex: 2; min-width: 450px; }
+        .json-editor { background: #fef9e7; border-radius: 10px; padding: 15px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .json-editor textarea { width: 100%; height: 350px; font-family: 'Courier New', monospace; font-size: 13px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; resize: vertical; }
+        .button-group { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+        button { background: #3498db; border: none; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        button:hover { background: #2980b9; }
+        button.danger { background: #e74c3c; }
+        button.danger:hover { background: #c0392b; }
+        button.secondary { background: #95a5a6; }
+        button.secondary:hover { background: #7f8c8d; }
+        button.success { background: #27ae60; }
+        button.success:hover { background: #2ecc71; }
+        .quick-form { background: #f8f9fa; border-radius: 10px; padding: 15px; margin-top: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .quick-form h4 { margin-top: 0; color: #2c3e50; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+        .form-field { display: flex; flex-direction: column; }
+        .form-field label { font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #555; }
+        .form-field input { padding: 6px 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; }
+        .get-request-panel { background: #e8f8f5; border-radius: 10px; padding: 15px; margin-bottom: 20px; border-left: 4px solid #1abc9c; }
+        .get-request-panel h4 { margin: 0 0 10px 0; color: #0e6655; }
+        .get-request-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .get-request-row input { flex: 2; min-width: 250px; padding: 8px; border: 1px solid #ccc; border-radius: 5px; }
+        .response-panel { flex: 2.5; min-width: 400px; background: #ffffff; border-radius: 10px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; border: 1px solid #e0e0e0; }
+        .response-panel h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #3498db; display: inline-block; }
+        .auth-fields { display: flex; gap: 10px; margin-bottom: 15px; background: #f0f4f8; padding: 10px; border-radius: 8px; }
+        .auth-fields input { padding: 6px; border-radius: 4px; border: 1px solid #ccc; background: white; flex: 1; }
+        .response-content { background: #fcfcfc; border-radius: 8px; padding: 15px; font-family: 'Courier New', 'Consolas', monospace; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; overflow-y: auto; flex-grow: 1; max-height: 70vh; border: 1px solid #e0e0e0; color: #1e2a36; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
+        .status-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        hr { margin: 15px 0; border-color: #dee2e6; }
+        @media (max-width: 1200px) { .main-layout { flex-direction: column; } .response-panel { flex: auto; } }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        🚀 API Integration Service — Управление процедурами и назначениями
+        <div class="header-buttons">
+            <button id="exportElasticBtn" class="success">📤 Выгрузить индекс из Elasticsearch</button>
+            <button id="createKeysBtnHeader" class="secondary">🗄️ Создать keys из index</button>
+        </div>
+    </div>
+    <div class="main-layout">
+        <div class="commands-panel">
+            <h3>📋 Команды (30)</h3>
+            <div class="commands-list" id="commandsList"></div>
+            <div class="separator"></div>
+            <div class="export-area">
+                <button id="exportElasticSideBtn" class="success" style="width:100%">📤 Экспорт Elasticsearch → БД</button>
+                <small style="display:block; margin-top:5px;">Запускает фоновую выгрузку в таблицы index и index_final</small>
+            </div>
+            <div class="export-area-keys">
+                <button id="exportToKeysBtn" class="success" style="width:100%">📋 Выгрузить в keys (из Elasticsearch)</button>
+                <small style="display:block; margin-top:5px;">Записывает данные в таблицу keys (порядок колонок из sort_headers)</small>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div class="get-request-panel">
+                <h4>🔍 Отдельный запрос: Найти назначение по CompositionUid (GET)</h4>
+                <div class="get-request-row">
+                    <input type="text" id="compositionUidInput" placeholder="Введите CompositionUid" value="550e8400-e29b-41d4-a716-446655440000">
+                    <button id="sendGetByUidBtn">🔎 Найти</button>
+                </div>
+                <small>Быстрый доступ к команде №30. Будет выполнен GET запрос к /api/v1/assignment/findByCompositionUid</small>
+            </div>
+
+            <div class="json-editor">
+                <textarea id="payloadEditor" placeholder="JSON payload будет загружен после выбора команды..."></textarea>
+                <div class="button-group">
+                    <button id="sendBtn">📤 Отправить</button>
+                    <button id="resetBtn" class="secondary">🔄 Сбросить к шаблону</button>
+                    <button id="reloadConfigBtn" class="secondary">💾 Загрузить из БД</button>
+                </div>
+            </div>
+
+            <div class="quick-form">
+                <h4>⚡ Быстрое редактирование параметров (правый клик → копировать/вставить)</h4>
+                <div class="form-grid" id="quickFormFields"></div>
+                <div class="button-group" style="margin-top: 15px;">
+                    <button id="loadJsonToFormBtn">📥 Загрузить в форму (из JSON)</button>
+                    <button id="updateJsonFromFormBtn">📤 Обновить JSON из формы</button>
+                    <button id="clearFormBtn" class="secondary">🗑️ Очистить форму</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="response-panel">
+            <h3>📡 Ответ сервера</h3>
+            <div class="auth-fields">
+                <input type="text" id="tenantId" placeholder="X-Tenant-Id" value="14932313369">
+                <input type="text" id="userId" placeholder="X-User-Id" value="1">
+            </div>
+            <div id="statusBadge"></div>
+            <div class="response-content" id="responseContent">—</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentCommandName = null;
+    let currentTemplate = null;
+    const quickFields = [
+        { key: "assignmentCompositionUid", label: "UID назначения (assignmentCompositionUid)" },
+        { key: "compositionUid", label: "Composition UID (для GET-запроса)" },
+        { key: "code", label: "Код процедуры" },
+        { key: "doctorName", label: "ФИО врача" },
+        { key: "doctorJob", label: "Должность врача" },
+        { key: "workplaceId", label: "ID рабочего места" },
+        { key: "resultCompositionUid", label: "UID результата" },
+        { key: "careCaseId", label: "ID случая лечения" },
+        { key: "patientId", label: "ID пациента" },
+        { key: "ehrId", label: "ID ЭМК" },
+        { key: "assignmentName", label: "Название назначения" }
+    ];
+
+    const commandsListDiv = document.getElementById('commandsList');
+    const payloadEditor = document.getElementById('payloadEditor');
+    const sendBtn = document.getElementById('sendBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const reloadConfigBtn = document.getElementById('reloadConfigBtn');
+    const createKeysBtnHeader = document.getElementById('createKeysBtnHeader');
+    const exportElasticBtn = document.getElementById('exportElasticBtn');
+    const exportElasticSideBtn = document.getElementById('exportElasticSideBtn');
+    const exportToKeysBtn = document.getElementById('exportToKeysBtn');
+    const sendGetByUidBtn = document.getElementById('sendGetByUidBtn');
+    const compositionUidInput = document.getElementById('compositionUidInput');
+    const loadJsonToFormBtn = document.getElementById('loadJsonToFormBtn');
+    const updateJsonFromFormBtn = document.getElementById('updateJsonFromFormBtn');
+    const clearFormBtn = document.getElementById('clearFormBtn');
+    const tenantIdInput = document.getElementById('tenantId');
+    const userIdInput = document.getElementById('userId');
+    const responseContentDiv = document.getElementById('responseContent');
+    const statusBadge = document.getElementById('statusBadge');
+
+    function showStatus(text, isError = false) {
+        statusBadge.innerHTML = `<span class="status-badge ${isError ? 'status-error' : 'status-success'}">${text}</span>`;
+    }
+    function displayResponse(status, data) {
+        let formatted = '';
+        if (data) {
+            try { formatted = JSON.stringify(data, null, 2); } catch(e) { formatted = String(data); }
+        }
+        responseContentDiv.innerHTML = `<strong>Статус: ${status}</strong><br><pre style="margin-top:8px; font-family:inherit;">${formatted}</pre>`;
+    }
+
+    async function loadCommands() {
+        const resp = await fetch('/commands');
+        const data = await resp.json();
+        const commands = data.commands;
+        commandsListDiv.innerHTML = '';
+        commands.forEach((cmd, idx) => {
+            const div = document.createElement('div');
+            div.className = 'command-item';
+            div.textContent = `${(idx+1).toString().padStart(2,' ')}. ${cmd}`;
+            div.onclick = () => selectCommand(cmd, div);
+            commandsListDiv.appendChild(div);
+        });
+    }
+
+    async function selectCommand(cmd, element) {
+        document.querySelectorAll('.command-item').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+        currentCommandName = cmd;
+        const resp = await fetch(`/template/${encodeURIComponent(cmd)}`);
+        if (!resp.ok) { alert('Ошибка загрузки шаблона'); return; }
+        const data = await resp.json();
+        currentTemplate = data.template;
+        payloadEditor.value = JSON.stringify(currentTemplate, null, 2);
+        clearQuickForm();
+    }
+
+    function clearQuickForm() {
+        quickFields.forEach(field => {
+            const input = document.getElementById(`field_${field.key}`);
+            if (input) input.value = '';
+        });
+    }
+
+    function loadJsonToForm() {
+        let jsonText = payloadEditor.value.trim();
+        if (!jsonText) return;
+        try {
+            const payload = JSON.parse(jsonText);
+            function findValue(obj, key) {
+                if (typeof obj !== 'object' || obj === null) return null;
+                if (obj.hasOwnProperty(key)) return obj[key];
+                for (let k in obj) {
+                    const val = findValue(obj[k], key);
+                    if (val !== null) return val;
+                }
+                return null;
+            }
+            quickFields.forEach(field => {
+                const val = findValue(payload, field.key);
+                const input = document.getElementById(`field_${field.key}`);
+                if (val !== null && input) input.value = (typeof val === 'object') ? JSON.stringify(val) : String(val);
+                else if (input) input.value = '';
+            });
+            showStatus('Форма заполнена из JSON', false);
+        } catch(e) { alert('Неверный JSON: ' + e.message); }
+    }
+
+    function updateJsonFromForm() {
+        let jsonText = payloadEditor.value.trim();
+        if (!jsonText) jsonText = '{}';
+        let payload;
+        try { payload = JSON.parse(jsonText); } catch(e) { alert('Неверный JSON в редакторе: ' + e.message); return; }
+        function updateByKey(obj, key, value) {
+            if (typeof obj !== 'object' || obj === null) return false;
+            if (obj.hasOwnProperty(key)) { obj[key] = value; return true; }
+            for (let k in obj) if (updateByKey(obj[k], key, value)) return true;
+            return false;
+        }
+        quickFields.forEach(field => {
+            const input = document.getElementById(`field_${field.key}`);
+            let val = input.value.trim();
+            if (val === '') return;
+            try { let parsed = JSON.parse(val); val = parsed; } catch(e) { /* keep string */ }
+            if (!updateByKey(payload, field.key, val)) payload[field.key] = val;
+        });
+        payloadEditor.value = JSON.stringify(payload, null, 2);
+        showStatus('JSON обновлён из формы', false);
+    }
+
+    function buildQuickForm() {
+        const container = document.getElementById('quickFormFields');
+        container.innerHTML = '';
+        quickFields.forEach(field => {
+            const div = document.createElement('div');
+            div.className = 'form-field';
+            div.innerHTML = `<label>${field.label}</label><input type="text" id="field_${field.key}" placeholder="${field.key}">`;
+            container.appendChild(div);
+        });
+    }
+
+    async function reloadConfigAndResolve() {
+        let jsonText = payloadEditor.value.trim();
+        if (!jsonText) { alert('Нет JSON для обработки'); return; }
+        let payload;
+        try { payload = JSON.parse(jsonText); } catch(e) { alert('Ошибка парсинга JSON: ' + e.message); return; }
+        const resp = await fetch('/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!resp.ok) throw new Error('Ошибка /resolve');
+        const result = await resp.json();
+        payloadEditor.value = JSON.stringify(result.resolved, null, 2);
+        showStatus('Маркеры заменены значениями из БД', false);
+    }
+
+    function resetToTemplate() {
+        if (currentTemplate) { payloadEditor.value = JSON.stringify(currentTemplate, null, 2); clearQuickForm(); showStatus('Сброшено к исходному шаблону', false); }
+        else alert('Сначала выберите команду');
+    }
+
+    async function sendRequest() {
+        if (!currentCommandName) { alert('Выберите команду'); return; }
+        let jsonText = payloadEditor.value.trim();
+        if (!jsonText) { alert('Введите payload'); return; }
+        let payload;
+        try { payload = JSON.parse(jsonText); } catch(e) { alert('Неверный JSON: ' + e.message); return; }
+        const tenant = tenantIdInput.value.trim();
+        const user = userIdInput.value.trim();
+        if (!tenant || !user) { alert('Введите Tenant ID и User ID'); return; }
+        const requestBody = { command_name: currentCommandName, tenant_id: tenant, user_id: user, override_payload: payload };
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Отправка...';
+        try {
+            const resp = await fetch('/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
+            const data = await resp.json();
+            displayResponse(resp.status, data);
+            if (resp.ok) showStatus('Успешно', false);
+            else showStatus(`Ошибка ${resp.status}`, true);
+        } catch(err) { displayResponse(0, { error: err.message }); showStatus('Сетевая ошибка', true); }
+        finally { sendBtn.disabled = false; sendBtn.textContent = '📤 Отправить'; }
+    }
+
+    async function sendGetByCompositionUid() {
+        const compositionUid = compositionUidInput.value.trim();
+        if (!compositionUid) { alert('Введите CompositionUid'); return; }
+        const tenant = tenantIdInput.value.trim();
+        const user = userIdInput.value.trim();
+        if (!tenant || !user) { alert('Введите Tenant ID и User ID'); return; }
+        const commandName = "Найти назначение по CompositionUid (GET)";
+        const payload = { compositionUid: compositionUid };
+        const requestBody = { command_name: commandName, tenant_id: tenant, user_id: user, override_payload: payload };
+        sendGetByUidBtn.disabled = true;
+        sendGetByUidBtn.textContent = 'Поиск...';
+        try {
+            const resp = await fetch('/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) });
+            const data = await resp.json();
+            displayResponse(resp.status, data);
+            if (resp.ok) showStatus('Успешно', false);
+            else showStatus(`Ошибка ${resp.status}`, true);
+        } catch(err) { displayResponse(0, { error: err.message }); showStatus('Сетевая ошибка', true); }
+        finally { sendGetByUidBtn.disabled = false; sendGetByUidBtn.textContent = '🔎 Найти'; }
+    }
+
+    async function createKeysTable() {
+        const btn = createKeysBtnHeader;
+        btn.disabled = true;
+        btn.textContent = 'Создаётся...';
+        try {
+            const resp = await fetch('/create_keys', { method: 'POST' });
+            const data = await resp.json();
+            displayResponse(resp.status, data);
+            if (resp.ok) showStatus('Таблица keys создана', false);
+            else showStatus('Ошибка создания', true);
+        } catch(err) {
+            displayResponse(0, { error: err.message });
+            showStatus('Ошибка', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🗄️ Создать keys из index';
+        }
+    }
+
+    async function exportElastic() {
+        const btn = exportElasticBtn;
+        btn.disabled = true;
+        btn.textContent = 'Выгрузка...';
+        if (exportElasticSideBtn) { exportElasticSideBtn.disabled = true; exportElasticSideBtn.textContent = 'Выгрузка...'; }
+        try {
+            const resp = await fetch('/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ export_index_final: true }) });
+            const data = await resp.json();
+            displayResponse(resp.status, data);
+            if (resp.ok) showStatus('Экспорт запущен в фоне', false);
+            else showStatus('Ошибка запуска', true);
+        } catch(err) {
+            displayResponse(0, { error: err.message });
+            showStatus('Ошибка', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '📤 Выгрузить индекс из Elasticsearch';
+            if (exportElasticSideBtn) { exportElasticSideBtn.disabled = false; exportElasticSideBtn.textContent = '📤 Экспорт Elasticsearch → БД'; }
+        }
+    }
+
+    async function exportToKeys() {
+        const btn = exportToKeysBtn;
+        btn.disabled = true;
+        btn.textContent = 'Выгрузка...';
+        try {
+            const resp = await fetch('/export_to_keys', { method: 'POST' });
+            const data = await resp.json();
+            displayResponse(resp.status, data);
+            if (resp.ok) showStatus('Экспорт в keys запущен в фоне', false);
+            else showStatus('Ошибка запуска', true);
+        } catch(err) {
+            displayResponse(0, { error: err.message });
+            showStatus('Ошибка', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '📋 Выгрузить в keys (из Elasticsearch)';
+        }
+    }
+
+    async function init() {
+        buildQuickForm();
+        await loadCommands();
+        sendBtn.onclick = sendRequest;
+        resetBtn.onclick = resetToTemplate;
+        reloadConfigBtn.onclick = reloadConfigAndResolve;
+        createKeysBtnHeader.onclick = createKeysTable;
+        exportElasticBtn.onclick = exportElastic;
+        if (exportElasticSideBtn) exportElasticSideBtn.onclick = exportElastic;
+        if (exportToKeysBtn) exportToKeysBtn.onclick = exportToKeys;
+        sendGetByUidBtn.onclick = sendGetByCompositionUid;
+        loadJsonToFormBtn.onclick = loadJsonToForm;
+        updateJsonFromFormBtn.onclick = updateJsonFromForm;
+        clearFormBtn.onclick = clearQuickForm;
+
+        document.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                const action = confirm('Копировать? (Отмена — Вставить)');
+                if (action) { inp.select(); document.execCommand('copy'); }
+                else { navigator.clipboard.readText().then(text => inp.value = text); }
+            });
+        });
+    }
+    init();
+</script>
+</body>
+</html>
